@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="KAAMASAAN" />
+  <title>KAAMASAAN — Kaam Talash Karein Asani Se</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-wide">KAAMASAAN</h1>
+        <p class="text-xs text-emerald-100">Email OTP Login · iPhone Ready</p>
+      </div>
+      <div id="auth-nav" class="flex items-center gap-2">
+        <button onclick="openAuthModal('login')" class="bg-white text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-emerald-50">Login (OTP)</button>
+        <button onclick="openAuthModal('signup')" class="bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-emerald-900">Sign Up</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6">
+    <div id="alert-box" class="hidden mb-4 p-3 rounded-lg text-sm font-medium"></div>
+
+    <!-- Login Gate -->
+    <div id="login-gate" class="bg-white p-6 rounded-xl border shadow-sm text-center space-y-3">
+      <h2 class="text-lg font-bold">KAAMASAAN use karne ke liye Email OTP Login zaroori hai</h2>
+      <p class="text-sm text-slate-500">Apna email daalein, OTP code verify karein, aur jobs/workers use karein.</p>
+      <div class="flex justify-center gap-2">
+        <button onclick="openAuthModal('login')" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-emerald-700">Email OTP Login</button>
+        <button onclick="openAuthModal('signup')" class="bg-white text-emerald-700 border px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-emerald-50">Sign Up</button>
+      </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app-content" class="hidden">
+      <div class="bg-white px-4 py-3 rounded-xl border mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span id="user-label" class="font-semibold text-emerald-700"></span>
+        <span>iPhone Safari: Share &gt; Add to Home Screen</span>
+      </div>
+
+      <div class="flex gap-2 mb-6 border-b border-slate-200 pb-2 overflow-x-auto">
+        <button onclick="switchTab('jobs')" id="tab-jobs" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white">Find Jobs (Kaam)</button>
+        <button onclick="switchTab('workers')" id="tab-workers" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border">Find Workers</button>
+        <button onclick="switchTab('post')" id="tab-post" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border">+ Post a Job</button>
+      </div>
+
+      <section id="section-jobs">
+        <div class="flex flex-col sm:flex-row gap-2 mb-4">
+          <input id="filter-city" type="text" placeholder="Shehar filter karein (e.g. Lahore, Dubai, RAK)..." class="flex-1 px-3 py-2 border rounded-lg text-sm bg-white" />
+          <select id="filter-category" class="px-3 py-2 border rounded-lg text-sm bg-white">
+            <option value="">All Categories</option>
+          </select>
+          <button onclick="loadJobs()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Search</button>
+        </div>
+        <div id="jobs-list" class="grid gap-4">
+          <p class="text-slate-500 text-sm">Jobs load ho rahi hain...</p>
+        </div>
+      </section>
+
+      <section id="section-workers" class="hidden">
+        <div id="workers-list" class="grid sm:grid-cols-2 gap-4">
+          <p class="text-slate-500 text-sm">Workers load ho rahe hain...</p>
+        </div>
+      </section>
+
+      <section id="section-post" class="hidden">
+        <div class="bg-white p-6 rounded-xl shadow-sm border">
+          <h2 class="text-lg font-bold mb-4">Naya Kaam Post Karein</h2>
+          <form onsubmit="postJob(event)" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Kaam ka Title *</label>
+              <input id="job-title" required type="text" placeholder="e.g. AC Repair aur Gas Filling chahiye" class="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Category *</label>
+              <select id="job-category" required class="w-full px-3 py-2 border rounded-lg text-sm bg-white"></select>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium mb-1">City (Shehar) *</label>
+                <input id="job-city" required type="text" placeholder="e.g. Lahore" class="w-full px-3 py-2 border rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">Area / Ilaqa *</label>
+                <input id="job-area" required type="text" placeholder="e.g. DHA Phase 5" class="w-full px-3 py-2 border rounded-lg text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Budget (PKR / AED)</label>
+              <input id="job-budget" type="number" placeholder="e.g. 2500" class="w-full px-3 py-2 border rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">Tafseel (Description) *</label>
+              <textarea id="job-desc" required rows="3" placeholder="Kaam ke bare mein tafseel likhein..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-semibold hover:bg-emerald-700">Job Post Karein</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Auth Modal (Email OTP Login + Signup) -->
+  <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl relative">
+      <button onclick="closeAuthModal()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      <h2 id="auth-title" class="text-xl font-bold mb-4">Login with Email OTP</h2>
+
+      <form onsubmit="handleAuth(event)" class="space-y-3">
+        <div id="signup-fields" class="hidden space-y-3">
+          <input id="auth-name" type="text" placeholder="Poora Naam (Full Name)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+          <input id="auth-phone" type="tel" placeholder="Phone Number (Optional)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+          <input id="auth-city" type="text" placeholder="Shehar (e.g. Karachi, Lahore, RAK)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+          <select id="auth-role" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+            <option value="customer">Customer (Worker chahiye)</option>
+            <option value="worker">Worker (Kaam chahiye)</option>
+            <option value="both">Dono (Customer + Worker)</option>
+          </select>
+        </div>
+
+        <input id="auth-email" required type="email" inputmode="email" placeholder="Email Address" class="w-full px-3 py-2 border rounded-lg text-sm" />
+
+        <div id="password-field" class="hidden">
+          <input id="auth-password" type="password" placeholder="Password (min 6 characters)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+
+        <div id="otp-field" class="hidden space-y-2">
+          <input id="auth-otp" type="text" inputmode="numeric" maxlength="8" placeholder="Email mein aaya OTP code likhein" class="w-full px-3 py-2 border rounded-lg text-sm tracking-widest" />
+          <button type="button" onclick="sendLoginOtp()" class="text-xs text-emerald-700 underline">OTP dobara bhejein</button>
+        </div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-semibold hover:bg-emerald-700">Send OTP</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Apply Modal -->
+  <div id="apply-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl relative">
+      <button onclick="document.getElementById('apply-modal').classList.add('hidden')" class="absolute top-3 right-3 text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+      <h2 class="text-lg font-bold mb-1">Apply / Offer Bhejein</h2>
+      <p id="apply-job-title" class="text-sm text-slate-500 mb-4"></p>
+      <form onsubmit="submitApplication(event)" class="space-y-3">
+        <input type="hidden" id="apply-job-id" />
+        <div>
+          <label class="block text-sm font-medium mb-1">Aap ka Rate *</label>
+          <input id="apply-price" required type="number" placeholder="e.g. 2000" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Message Customer ke liye</label>
+          <textarea id="apply-msg" rows="2" placeholder="Main aaj hi kaam mukammal kar sakta hoon..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-semibold hover:bg-emerald-700">Offer Send Karein</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://dhcuycpuewfgtqbbxalh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_S7rbA6wgEaovLzwgFx7dgA_zxEE6TlP';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+    let authMode = 'login';
+    let otpSent = false;
+
+    async function init() {
+      const { data: { session } } = await db.auth.getSession();
+      currentUser = session?.user || null;
+      renderGate();
+      if (currentUser) {
+        await loadCategories();
+        await loadJobs();
+        await loadWorkers();
+      }
+
+      db.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        renderGate();
+        if (currentUser) {
+          await loadCategories();
+          await loadJobs();
+          await loadWorkers();
+        }
+      });
+    }
+
+    function showAlert(msg, type = 'success') {
+      const el = document.getElementById('alert-box');
+      el.textContent = msg;
+      el.className = `mb-4 p-3 rounded-lg text-sm font-medium ${type === 'error' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    function renderGate() {
+      const nav = document.getElementById('auth-nav');
+      const gate = document.getElementById('login-gate');
+      const app = document.getElementById('app-content');
+
+      if (currentUser) {
+        const label = currentUser.user_metadata?.full_name || currentUser.email;
+        nav.innerHTML = `<button onclick="logout()" class="bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-emerald-900">Logout</button>`;
+        gate.classList.add('hidden');
+        app.classList.remove('hidden');
+        document.getElementById('user-label').textContent = `Logged in: ${label}`;
+      } else {
+        nav.innerHTML = `
+          <button onclick="openAuthModal('login')" class="bg-white text-emerald-700 px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-emerald-50">Login (OTP)</button>
+          <button onclick="openAuthModal('signup')" class="bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-sm font-semibold hover:bg-emerald-900">Sign Up</button>
+        `;
+        gate.classList.remove('hidden');
+        app.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tab) {
+      ['jobs', 'workers', 'post'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white'
+          : 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border';
+      });
+    }
+
+    function openAuthModal(mode) {
+      authMode = mode;
+      otpSent = false;
+      document.getElementById('auth-otp').value = '';
+      document.getElementById('otp-field').classList.add('hidden');
+      document.getElementById('signup-fields').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('password-field').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('auth-password').required = (mode === 'signup');
+      document.getElementById('auth-title').textContent = mode === 'signup' ? 'Naya Account Banayein' : 'Login with Email OTP';
+      document.getElementById('auth-submit-btn').textContent = mode === 'signup' ? 'Sign Up' : 'Send OTP';
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+    async function sendLoginOtp() {
+      const email = document.getElementById('auth-email').value.trim();
+      if (!email) return showAlert('Pehle email address likhein.', 'error');
+
+      const { error } = await db.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false }
+      });
+      if (error) return showAlert(error.message, 'error');
+
+      otpSent = true;
+      document.getElementById('otp-field').classList.remove('hidden');
+      document.getElementById('auth-submit-btn').textContent = 'Verify OTP & Login';
+      showAlert('OTP aap ke email par bhej diya gaya hai.');
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+
+      if (authMode === 'signup') {
+        const password = document.getElementById('auth-password').value;
+        const { error } = await db.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: document.getElementById('auth-name').value || 'New User',
+              phone_number: document.getElementById('auth-phone').value || null,
+              city: document.getElementById('auth-city').value || 'Not specified',
+              role: document.getElementById('auth-role').value
+            }
+          }
+        });
+        if (error) return showAlert(error.message, 'error');
+        showAlert('Account ban gaya! Email confirm karein ya Login (OTP) se OTP verify karein.');
+        closeAuthModal();
+        return;
+      }
+
+      if (!otpSent) return sendLoginOtp();
+
+      const token = document.getElementById('auth-otp').value.trim();
+      const { error } = await db.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) return showAlert(error.message, 'error');
+
+      showAlert('OTP verify ho gaya! Login mukammal.');
+      closeAuthModal();
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+      showAlert('Logout ho gaya.');
+    }
+
+    async function loadCategories() {
+      const { data, error } = await db.from('categories').select('*').order('name_en');
+      if (error || !data) return;
+      const filterSel = document.getElementById('filter-category');
+      const jobSel = document.getElementById('job-category');
+      filterSel.innerHTML = '<option value="">All Categories</option>';
+      jobSel.innerHTML = '';
+      data.forEach(c => {
+        const label = `${c.name_en} (${c.name_ur || ''})`;
+        filterSel.innerHTML += `<option value="${c.id}">${label}</option>`;
+        jobSel.innerHTML += `<option value="${c.id}">${label}</option>`;
+      });
+    }
+
+    async function loadJobs() {
+      const city = document.getElementById('filter-city').value.trim();
+      const catId = document.getElementById('filter-category').value;
+      let query = db
+        .from('jobs')
+        .select('*, categories(name_en, name_ur), profiles!customer_id(full_name)')
+        .eq('status', 'open')
+        .order('created_at', { ascending: false });
+      if (city) query = query.ilike('city', `%${city}%`);
+      if (catId) query = query.eq('category_id', catId);
+
+      const { data, error } = await query;
+      const list = document.getElementById('jobs-list');
+      if (error) return list.innerHTML = `<p class="text-red-500 text-sm">Error: ${error.message}</p>`;
+      if (!data.length) return list.innerHTML = `<div class="bg-white p-6 rounded-xl border text-center text-slate-500">Abhi koi job available nahi hai.</div>`;
+
+      list.innerHTML = data.map(job => `
+        <div class="bg-white p-5 rounded-xl border shadow-sm">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-medium">${job.categories?.name_en || 'General'}</span>
+              <h3 class="text-lg font-bold mt-1">${job.title}</h3>
+            </div>
+            <span class="text-emerald-700 font-bold text-sm whitespace-nowrap">${job.budget_pkr ? 'PKR ' + job.budget_pkr : 'Negotiable'}</span>
+          </div>
+          <p class="text-sm text-slate-600 mt-2">${job.description}</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t text-xs text-slate-500">
+            <span>📍 ${job.area}, ${job.city} · Posted by ${job.profiles?.full_name || 'User'}</span>
+            <button onclick="openApplyModal('${job.id}', '${job.title.replace(/'/g, "\\'")}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-emerald-700">Apply Karein</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadWorkers() {
+      const { data, error } = await db.from('profiles').select('*, worker_details(*)').in('role', ['worker', 'both']);
+      const list = document.getElementById('workers-list');
+      if (error) return list.innerHTML = `<p class="text-red-500 text-sm">Error: ${error.message}</p>`;
+      if (!data.length) return list.innerHTML = `<div class="bg-white p-6 rounded-xl border text-center text-slate-500 col-span-2">Abhi koi worker register nahi hua.</div>`;
+
+      list.innerHTML = data.map(w => `
+        <div class="bg-white p-4 rounded-xl border shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">${w.full_name}</h3>
+            <span class="text-xs text-amber-600 font-semibold">★ ${w.worker_details?.avg_rating || '0.0'}</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">📍 ${w.city || 'N/A'}${w.area ? ', ' + w.area : ''}</p>
+          ${w.phone_number ? `<p class="text-xs text-emerald-700 font-medium mt-2">📞 ${w.phone_number}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function postJob(e) {
+      e.preventDefault();
+      if (!currentUser) return openAuthModal('login');
+      const { error } = await db.from('jobs').insert({
+        customer_id: currentUser.id,
+        category_id: document.getElementById('job-category').value,
+        title: document.getElementById('job-title').value,
+        city: document.getElementById('job-city').value,
+        area: document.getElementById('job-area').value,
+        budget_pkr: document.getElementById('job-budget').value || null,
+        description: document.getElementById('job-desc').value
+      });
+      if (error) return showAlert(error.message, 'error');
+      showAlert('Mubarak! Aap ki job post ho gayi hai.');
+      e.target.reset();
+      switchTab('jobs');
+      loadJobs();
+    }
+
+    function openApplyModal(jobId, title) {
+      if (!currentUser) return openAuthModal('login');
+      document.getElementById('apply-job-id').value = jobId;
+      document.getElementById('apply-job-title').textContent = title;
+      document.getElementById('apply-modal').classList.remove('hidden');
+    }
+
+    async function submitApplication(e) {
+      e.preventDefault();
+      const { error } = await db.from('applications').insert({
+        job_id: document.getElementById('apply-job-id').value,
+        worker_id: currentUser.id,
+        offer_price_pkr: document.getElementById('apply-price').value,
+        message: document.getElementById('apply-msg').value
+      });
+      if (error) return showAlert(error.message, 'error');
+      showAlert('Aap ki offer customer ko bhej di gayi hai!');
+      document.getElementById('apply-modal').classList.add('hidden');
+    }
+
+    init();
+  </script>
+</body>
+</html>
